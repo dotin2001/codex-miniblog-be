@@ -27,10 +27,17 @@ app/
   errors/
 migrations/
 tests/
+.gitignore
 .env.example
 requirements.txt
 run.py
 ```
+
+## Prerequisites
+
+- Python 3.10+
+- MySQL server
+- A local database named `miniblog` or an updated `DATABASE_URI`
 
 ## Setup
 
@@ -53,17 +60,20 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-4. Update `DATABASE_URI` in `.env` to point to your MySQL database.
+4. Update `DATABASE_URI` and `JWT_SECRET_KEY` in `.env`.
 
-5. Initialize migrations on a fresh clone:
+5. Apply database migrations:
 
 ```bash
-flask --app run.py db init
-flask --app run.py db migrate -m "initial schema"
 flask --app run.py db upgrade
 ```
 
-If the `migrations/` directory already exists, skip `db init` and run only migrate/upgrade.
+If you change models later, create and apply a new migration:
+
+```bash
+flask --app run.py db migrate -m "describe change"
+flask --app run.py db upgrade
+```
 
 6. Start the server:
 
@@ -73,19 +83,41 @@ python run.py
 
 The API will be available at `http://127.0.0.1:5000`.
 
+## Testing
+
+Run the test suite with:
+
+```bash
+pytest
+```
+
+Tests use the `TestingConfig` SQLite database by default, so they do not require a MySQL test database unless you override `DATABASE_URI`.
+
 ## Environment Variables
 
-| Variable | Description |
-| --- | --- |
-| `DATABASE_URI` | SQLAlchemy connection string, intended for MySQL via PyMySQL |
-| `JWT_SECRET_KEY` | Secret used to sign JWT tokens |
-| `JWT_ACCESS_TOKEN_EXPIRES_MINUTES` | Access token lifetime in minutes |
-| `JWT_REFRESH_TOKEN_EXPIRES_DAYS` | Refresh token lifetime in days |
-| `JWT_REFRESH_COOKIE_NAME` | Refresh token cookie name |
-| `JWT_REFRESH_COOKIE_PATH` | Cookie path, defaults to `/api/auth` |
-| `JWT_REFRESH_COOKIE_SECURE` | Use `true` in HTTPS environments |
-| `JWT_COOKIE_CSRF_PROTECT` | Enable CSRF protection if your client supports it |
-| `JWT_COOKIE_SAMESITE` | Cookie SameSite policy |
+| Variable                           | Description                                                  |
+| ---------------------------------- | ------------------------------------------------------------ |
+| `DATABASE_URI`                     | SQLAlchemy connection string, intended for MySQL via PyMySQL |
+| `JWT_SECRET_KEY`                   | Secret used to sign JWT tokens                               |
+| `JWT_ACCESS_TOKEN_EXPIRES_MINUTES` | Access token lifetime in minutes                             |
+| `JWT_REFRESH_TOKEN_EXPIRES_DAYS`   | Refresh token lifetime in days                               |
+| `JWT_REFRESH_COOKIE_NAME`          | Refresh token cookie name                                    |
+| `JWT_REFRESH_COOKIE_PATH`          | Cookie path, defaults to `/api/auth`                         |
+| `JWT_REFRESH_COOKIE_SECURE`        | Use `true` in HTTPS environments                             |
+| `JWT_COOKIE_CSRF_PROTECT`          | Enable CSRF protection if your client supports it            |
+| `JWT_COOKIE_SAMESITE`              | Cookie SameSite policy                                       |
+
+## Git Hygiene
+
+The repository includes a `.gitignore` for local Python and Flask artifacts. Keep `.env` untracked because it contains secrets and machine-specific settings. Commit `.env.example` instead so other developers know which variables are required.
+
+Common ignored files include:
+
+- `.venv/`, `venv/`, and other virtual environments
+- `__pycache__/`, `.pytest_cache/`, and coverage output
+- `.env` and `.env.*`, except `.env.example`
+- `instance/`, local SQLite databases, logs, and `cookies.txt`
+- editor folders and OS files such as `.vscode/`, `.idea/`, and `.DS_Store`
 
 ## API Endpoints
 
@@ -219,4 +251,3 @@ curl -X POST http://127.0.0.1:5000/api/auth/logout \
 - Refresh tokens are stored in the database and revoked on logout or rotation.
 - Blog detail responses include nested comments.
 - The default test configuration uses SQLite for fast local verification, while production usage is intended for MySQL.
-# codex-miniblog-be
